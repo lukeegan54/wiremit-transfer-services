@@ -33,3 +33,17 @@ CREATE TABLE recipients (
 
 CREATE INDEX recipients_customer_id_idx ON recipients (customer_id);
 
+CREATE TABLE transfers (
+    id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id   BIGINT        NOT NULL REFERENCES customers (id) ON DELETE RESTRICT,
+    recipient_id  BIGINT        NOT NULL,
+    amount        NUMERIC(12,2) NOT NULL,
+    fee           NUMERIC(12,2) NOT NULL,
+    total         NUMERIC(12,2) NOT NULL,
+    status        VARCHAR(10)   NOT NULL DEFAULT 'PENDING',
+    created_at    TIMESTAMPTZ   NOT NULL DEFAULT now(),
+
+    CONSTRAINT transfers_status_valid
+        CHECK (status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED'))
+);
+
