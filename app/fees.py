@@ -11,7 +11,7 @@ The original function this replaces had five problems:
 4. ``round()`` uses banker's rounding (2.5 -> 2), not the half-up rounding money needs.
 5. It used binary floats, which cannot represent most cents exactly.
 """
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 FEE_RATE = Decimal("0.03")
 MIN_FEE = Decimal("2.00")
@@ -34,3 +34,10 @@ def to_decimal(amount) -> Decimal:
     if value <= 0:
         raise ValueError("amount must be greater than zero")
     return value
+
+
+def calculate_fee(amount) -> Decimal:
+    """Return the fee for ``amount`` as a Decimal with exactly two decimal places."""
+    value = to_decimal(amount)
+    fee = max(value * FEE_RATE, MIN_FEE)
+    return fee.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
