@@ -18,3 +18,21 @@ WHERE t.status = 'PENDING'
   AND t.created_at < now() - interval '1 hour'
 ORDER BY t.created_at ASC;
 
+-- (b) Total amount and total fees per customer for the current calendar month,
+--     highest total amount first.
+--     Assumption: FAILED and CANCELLED transfers are excluded because no money
+--     moved; PENDING and PAID count. Customers with no qualifying transfers
+--     this month do not appear.
+SELECT c.id AS customer_id,
+       c.full_name AS customer_name,
+       COUNT(*)    AS transfer_count,
+       SUM(t.amount) AS total_amount,
+       SUM(t.fee)    AS total_fees
+FROM customers c
+JOIN transfers t ON t.customer_id = c.id
+WHERE t.status IN ('PENDING', 'PAID')
+  AND t.created_at >= date_trunc('month', now())
+  AND t.created_at <  date_trunc('month', now()) + interval '1 month'
+GROUP BY c.id, c.full_name
+ORDER BY total_amount DESC, c.full_name ASC;
+
