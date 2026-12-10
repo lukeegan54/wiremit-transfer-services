@@ -36,3 +36,10 @@ WHERE t.status IN ('PENDING', 'PAID')
 GROUP BY c.id, c.full_name
 ORDER BY total_amount DESC, c.full_name ASC;
 
+-- (c) Customers who have never sent a transfer (any status).
+SELECT c.id, c.full_name, c.email, c.created_at
+FROM customers c
+WHERE NOT EXISTS (
+    SELECT 1 FROM transfers t WHERE t.customer_id = c.id
+)
+ORDER BY c.created_at;
