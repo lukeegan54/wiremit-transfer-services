@@ -62,3 +62,58 @@ def test_rejected_requests_save_nothing(client):
     post(client, amount=5)
     post(client, customerId=999)
     assert client.get("/transfers/13").status_code == 404
+
+
+def test_unknown_customer_returns_400(client):
+    response = post(client, customerId=999, recipientId=1)
+    assert response.status_code == 400
+    assert response.json()["error"]["details"][0]["field"] == "customerId"
+
+
+def test_recipient_must_belong_to_the_customer(client):
+    # Recipient 3 exists, but it belongs to customer 2, not customer 1.
+    response = post(client, customerId=1, recipientId=3)
+    assert response.status_code == 400
+    assert "not a recipient of this customer" in response.json()["error"]["message"]
+
+
+def test_unknown_recipient_gives_the_same_message_as_someone_elses_recipient(client):
+    other = post(client, customerId=1, recipientId=3).json()
+    missing = post(client, customerId=1, recipientId=999).json()
+    assert other == missing  # no way to probe which recipient ids exist
+
+
+def test_customer_without_recipients_cannot_send(client):
+    assert post(client, customerId=4, recipientId=1).status_code == 400
+
+
+@pytest.mark.parametrize("field", ["customerId", "recipientId", "amount"])
+def test_missing_field_is_reported(client, field):
+    body = {"customerId": 1, "recipientId": 1, "amount": 50}
+    del body[field]
+    response = client.post("/transfers", json=body)
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == [{"field": field, "message": "is required"}]
+
+
+def test_all_problems_are_reported_in_one_response(client):
+    response = client.post("/transfers", json={"customerId": "x", "recipientId": 0, "amount": 5})
+    fields = {d["field"] for d in response.json()["error"]["details"]}
+    assert fields == {"customerId", "recipientId", "amount"}
+
+
+def test_malformed_json_returns_400(client):
+    response = client.post("/transfers", content="{not json", headers={"content-type": "application/json"})
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+@pytest.mark.parametrize("payload", [[], "text", 5])
+def test_body_must_be_a_json_object(client, payload):
+    response = client.post("/transfers", json=payload)
+    assert response.status_code == 400
+    assert "JSON object" in response.json()["error"]["message"]
+
+
+def test_empty_body_returns_400(client):
+    assert client.post("/transfers").status_code == 400
