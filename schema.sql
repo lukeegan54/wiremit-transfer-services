@@ -12,3 +12,6 @@ CREATE TABLE customers (
     CONSTRAINT customers_email_format        CHECK (email LIKE '%_@_%')
 );
 
+-- One customer, one email (case-insensitive).
+CREATE UNIQUE INDEX customers_email_lower_key ON customers (lower(email));
+
