@@ -51,3 +51,17 @@ def _parse_amount(body: dict, problems: list[dict]) -> Decimal | None:
         problems.append({"field": "amount", "message": "must be between 10 and 1000 (USD)"})
         return None
     return value.quantize(Decimal("0.01"))
+
+
+def validate_create_transfer(body: Any) -> CreateTransfer:
+    """Return the parsed input or raise ValidationFailed listing every problem."""
+    if not isinstance(body, dict):
+        raise ValidationFailed("Invalid request: request body must be a JSON object")
+    problems: list[dict] = []
+    customer_id = _parse_id(body, "customerId", problems)
+    recipient_id = _parse_id(body, "recipientId", problems)
+    amount = _parse_amount(body, problems)
+    if problems:
+        text = "; ".join(f"{p['field']} {p['message']}" for p in problems)
+        raise ValidationFailed(f"Invalid request: {text}", problems)
+    return CreateTransfer(customer_id, recipient_id, amount)
