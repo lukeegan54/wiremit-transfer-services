@@ -47,3 +47,8 @@ CREATE TABLE transfers (
         CHECK (status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED'))
 );
 
+ALTER TABLE transfers
+    ADD CONSTRAINT transfers_amount_in_range CHECK (amount BETWEEN 10.00 AND 1000.00),
+    ADD CONSTRAINT transfers_fee_minimum     CHECK (fee >= 2.00),
+    ADD CONSTRAINT transfers_total_is_amount_plus_fee CHECK (total = amount + fee);
+
