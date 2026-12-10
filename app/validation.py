@@ -20,3 +20,16 @@ class CreateTransfer:
     customer_id: int
     recipient_id: int
     amount: Decimal
+
+
+def _parse_id(body: dict, field: str, problems: list[dict]) -> int | None:
+    if field not in body or body[field] is None:
+        problems.append({"field": field, "message": "is required"})
+        return None
+    value = body[field]
+    if isinstance(value, str) and value.strip().isascii() and value.strip().isdigit():
+        value = int(value.strip())
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 < value <= MAX_ID:
+        problems.append({"field": field, "message": "must be a positive whole number"})
+        return None
+    return value
