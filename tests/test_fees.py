@@ -42,3 +42,14 @@ def test_fee_is_always_returned_with_two_decimal_places():
 )
 def test_rounding_and_minimum_fee_boundary(amount, expected):
     assert calculate_fee(Decimal(amount)) == Decimal(expected)
+
+
+@pytest.mark.parametrize("amount", [100, "100", "100.00", 100.0, Decimal("100")])
+def test_accepts_int_str_float_and_decimal(amount):
+    assert calculate_fee(amount) == Decimal("3.00")
+
+
+def test_float_input_does_not_leak_binary_rounding_error():
+    # 0.1 + 0.2 style noise: 66.67 as a float is 66.6700000000000017...
+    assert calculate_fee(66.67) == Decimal("2.00")
+    assert calculate_fee(83.5) == Decimal("2.51")
