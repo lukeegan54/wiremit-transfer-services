@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from app.config import Settings
 from app.db import create_pool
 from app.errors import register_error_handlers
-from app.routers import health
+from app.routers import customers, health, transfers
 
 
 @asynccontextmanager
@@ -25,4 +25,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings or Settings.from_env()
     register_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(transfers.router)
+    app.include_router(customers.router)
     return app
