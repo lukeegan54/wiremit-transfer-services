@@ -44,11 +44,12 @@ def _parse_amount(body: dict, problems: list[dict]) -> Decimal | None:
     except ValueError:
         problems.append({"field": "amount", "message": "must be a number"})
         return None
-    if value != value.quantize(Decimal("0.01")):
-        problems.append({"field": "amount", "message": "must have at most 2 decimal places"})
-        return None
+    # Range first: quantize() raises on astronomically large values like 1e999.
     if not MIN_AMOUNT <= value <= MAX_AMOUNT:
         problems.append({"field": "amount", "message": "must be between 10 and 1000 (USD)"})
+        return None
+    if value != value.quantize(Decimal("0.01")):
+        problems.append({"field": "amount", "message": "must have at most 2 decimal places"})
         return None
     return value.quantize(Decimal("0.01"))
 

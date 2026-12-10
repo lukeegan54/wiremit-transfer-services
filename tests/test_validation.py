@@ -23,7 +23,7 @@ def test_amount_edges_and_formats_are_accepted(amount):
     assert validate_create_transfer({"customerId": 1, "recipientId": 1, "amount": amount})
 
 
-@pytest.mark.parametrize("amount", [9.99, "9.99", 0, -50, 1000.01, "1000.01", 10.005, "abc", "", True, [], {}])
+@pytest.mark.parametrize("amount", [9.99, "9.99", 0, -50, 1000.01, "1000.01", 10.005, "abc", "", True, [], {}, "1e999", "NaN", "Infinity"])
 def test_bad_amounts_are_rejected(amount):
     assert fields_with_problems({"customerId": 1, "recipientId": 1, "amount": amount}) == {"amount"}
 
