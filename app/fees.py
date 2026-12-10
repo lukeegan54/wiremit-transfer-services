@@ -41,3 +41,10 @@ def calculate_fee(amount) -> Decimal:
     value = to_decimal(amount)
     fee = max(value * FEE_RATE, MIN_FEE)
     return fee.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def calculate_total(amount) -> tuple[Decimal, Decimal]:
+    """Return ``(fee, total)`` where total = amount + fee, both in exact cents."""
+    value = to_decimal(amount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    fee = calculate_fee(value)
+    return fee, value + fee
