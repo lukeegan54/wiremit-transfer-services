@@ -52,3 +52,10 @@ ALTER TABLE transfers
     ADD CONSTRAINT transfers_fee_minimum     CHECK (fee >= 2.00),
     ADD CONSTRAINT transfers_total_is_amount_plus_fee CHECK (total = amount + fee);
 
+-- A transfer's recipient must belong to the transfer's customer. The composite
+-- key makes this impossible to violate, not just unlikely.
+ALTER TABLE transfers
+    ADD CONSTRAINT transfers_recipient_owned_by_customer
+    FOREIGN KEY (recipient_id, customer_id)
+    REFERENCES recipients (id, customer_id) ON DELETE RESTRICT;
+
