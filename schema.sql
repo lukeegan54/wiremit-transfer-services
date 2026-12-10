@@ -15,3 +15,21 @@ CREATE TABLE customers (
 -- One customer, one email (case-insensitive).
 CREATE UNIQUE INDEX customers_email_lower_key ON customers (lower(email));
 
+CREATE TABLE recipients (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id     BIGINT       NOT NULL REFERENCES customers (id) ON DELETE RESTRICT,
+    full_name       VARCHAR(120) NOT NULL,
+    bank_name       VARCHAR(120) NOT NULL,
+    account_number  VARCHAR(34)  NOT NULL,
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now(),
+
+    CONSTRAINT recipients_full_name_not_blank CHECK (btrim(full_name) <> ''),
+    CONSTRAINT recipients_account_not_blank   CHECK (btrim(account_number) <> ''),
+    -- The same customer cannot save the same account twice.
+    CONSTRAINT recipients_customer_account_key UNIQUE (customer_id, account_number),
+    -- Lets transfers point at (recipient, customer) together; see transfers below.
+    CONSTRAINT recipients_id_customer_key UNIQUE (id, customer_id)
+);
+
+CREATE INDEX recipients_customer_id_idx ON recipients (customer_id);
+
