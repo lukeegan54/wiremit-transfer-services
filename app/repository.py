@@ -60,3 +60,14 @@ def cancel_pending_transfer(conn: psycopg.Connection, transfer_id: int) -> dict 
         """,
         (transfer_id,),
     ).fetchone()
+
+
+def list_customer_transfers(conn: psycopg.Connection, customer_id: int, status: str | None = None) -> list[dict]:
+    """Newest first; id breaks ties so the order is stable. Optional status filter."""
+    sql = f"SELECT {COLUMNS} FROM transfers WHERE customer_id = %s"
+    params: list = [customer_id]
+    if status is not None:
+        sql += " AND status = %s"
+        params.append(status)
+    sql += " ORDER BY created_at DESC, id DESC"
+    return conn.execute(sql, params).fetchall()
