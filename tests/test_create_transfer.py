@@ -117,3 +117,8 @@ def test_body_must_be_a_json_object(client, payload):
 
 def test_empty_body_returns_400(client):
     assert client.post("/transfers").status_code == 400
+
+
+def test_empty_body_message_is_readable(client):
+    message = client.post("/transfers").json()["error"]["message"]
+    assert message == "Invalid request: request body is required"

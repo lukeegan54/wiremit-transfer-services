@@ -56,7 +56,8 @@ def _friendly(err: dict) -> tuple[str | None, str]:
     if loc and loc[0] == "path":
         return _field_name(loc), "must be a positive integer"
     if kind == "missing":
-        return _field_name(loc), "is required"
+        field = _field_name(loc)
+        return (field, "is required") if field else (None, "request body is required")
     return _field_name(loc), err.get("msg", "is invalid")
 
 
