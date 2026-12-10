@@ -37,3 +37,11 @@ def create_transfer(body: Annotated[dict[str, Any], Body()], conn: Conn):
     fee, total = calculate_total(data.amount)
     row = repo.insert_transfer(conn, data.customer_id, data.recipient_id, data.amount, fee, total)
     return transfer_to_json(row)
+
+
+@router.get("/transfers/{transfer_id}")
+def get_transfer(transfer_id: TransferId, conn: Conn):
+    row = repo.get_transfer(conn, transfer_id)
+    if row is None:
+        raise NotFound(f"Transfer {transfer_id} not found")
+    return transfer_to_json(row)
