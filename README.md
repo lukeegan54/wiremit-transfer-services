@@ -78,3 +78,66 @@ image and smoke-tests the compose stack.
 | `queries.sql` | (a) PENDING older than 1 hour, (b) monthly totals per customer, (c) customers with no transfers |
 
 Run the queries with `psql -d transfers -f queries.sql`.
+
+## API (Task 3)
+
+| Method and path | Result |
+| --- | --- |
+| `GET /health` | `200 {"status":"ok"}`, or `503` if the database is unreachable |
+| `POST /transfers` | Body `customerId`, `recipientId`, `amount`. `201` with the saved PENDING transfer, or `400` |
+| `GET /transfers/{id}` | The transfer, or `404` |
+| `PATCH /transfers/{id}/cancel` | `200` with the cancelled transfer; `404` if unknown; `409` if not PENDING |
+| `GET /customers/{id}/transfers` | Array, newest first. Optional `?status=PENDING\|PAID\|FAILED\|CANCELLED`. `404` if the customer is unknown |
+
+Example response (`201`). Money is a string so no client loses cents to float rounding:
+
+```json
+{"id": 13, "customerId": 1, "recipientId": 1, "amount": "100.00", "fee": "3.00",
+ "total": "103.00", "status": "PENDING", "createdAt": "2026-12-10T18:00:00+00:00"}
+```
+
+Every error has one shape:
+
+```json
+{"error": {"code": "VALIDATION_ERROR",
+           "message": "Invalid request: amount must be between 10 and 1000 (USD)",
+           "details": [{"field": "amount", "message": "must be between 10 and 1000 (USD)"}]}}
+```
+
+## Fee calculation (Task 2)
+
+`app/fees.py` replaces the colleague's function. The original had five problems:
+
+1. `amount * 0.3` charged **30%**, not 3%.
+2. `fee == 2` is a comparison, not an assignment, so the **minimum fee was never applied**.
+3. `round(fee)` rounded to **whole dollars** instead of cents.
+4. Python's `round()` uses banker's rounding (2.5 becomes 2); money needs **round-half-up**.
+5. **Binary floats** cannot represent most cents exactly.
+
+The fix uses `Decimal`, `max(rate * amount, 2.00)` and `quantize(0.01, ROUND_HALF_UP)`.
+`tests/test_fees.py` covers the five cases from the brief plus rounding boundaries
+(for example 83.50 gives 2.51) and invalid input.
+
+## Assumptions
+
+- **Unknown customer or recipient on `POST /transfers` returns `400`**, not 404, because
+  the brief lists these under input validation. A recipient that does not exist and one
+  that belongs to someone else give the *same* message so ids cannot be probed.
+- **Query (b)** counts PENDING and PAID transfers only; FAILED and CANCELLED moved no
+  money. "This month" is the current calendar month.
+- The fee is rounded half-up to the cent. 3% of an amount with at most 2 decimals has
+  at most 4, so this is the only place rounding happens.
+- Amounts may have at most 2 decimal places and may be sent as numbers or numeric strings.
+- Transfers have no `updated_at`; the brief lists exactly the columns I used.
+- `GET /customers/{id}/transfers` returns `404` for an unknown customer rather than an
+  empty list, so a typo in the id is not mistaken for "no transfers".
+
+## What I would do next
+
+- **Idempotency keys** on `POST /transfers` so a retried request cannot create a duplicate.
+- **Authentication**: today anyone can act for any `customerId`.
+- **A payment step** that moves PENDING to PAID or FAILED, and a job that expires stale PENDING transfers (query (a) is the start of that).
+- **Pagination** on the list endpoint.
+- **Migrations** (for example Alembic) instead of a single `schema.sql`.
+- **Structured logging, request ids and metrics.**
+- Test the concurrent-cancel race explicitly with threads.
