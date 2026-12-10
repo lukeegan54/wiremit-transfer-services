@@ -37,3 +37,9 @@ def insert_transfer(
         """,
         (customer_id, recipient_id, amount, fee, total),
     ).fetchone()
+
+
+def get_transfer(conn: psycopg.Connection, transfer_id: int) -> dict | None:
+    return conn.execute(
+        f"SELECT {COLUMNS} FROM transfers WHERE id = %s", (transfer_id,)
+    ).fetchone()
