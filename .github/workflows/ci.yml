@@ -36,3 +36,26 @@ jobs:
           cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack
+        run: |
+          cp .env.example .env
+          docker compose up --build --wait --wait-timeout 120
+      - name: Smoke test
+        run: |
+          curl -fsS http://localhost:8000/health
+          curl -fsS -X POST http://localhost:8000/transfers \
+            -H 'content-type: application/json' \
+            -d '{"customerId":1,"recipientId":1,"amount":100}'
+          curl -fsS "http://localhost:8000/customers/1/transfers?status=PENDING"
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Tear the stack down
+        if: always()
+        run: docker compose down --volumes
