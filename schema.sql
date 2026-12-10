@@ -59,3 +59,8 @@ ALTER TABLE transfers
     FOREIGN KEY (recipient_id, customer_id)
     REFERENCES recipients (id, customer_id) ON DELETE RESTRICT;
 
+-- Newest-first listing of one customer's transfers (GET /customers/{id}/transfers).
+CREATE INDEX transfers_customer_created_idx ON transfers (customer_id, created_at DESC, id DESC);
+
+-- "Stuck pending" report only ever looks at PENDING rows, so index just those.
+CREATE INDEX transfers_pending_created_idx ON transfers (created_at) WHERE status = 'PENDING';
