@@ -53,3 +53,12 @@ def test_float_input_does_not_leak_binary_rounding_error():
     # 0.1 + 0.2 style noise: 66.67 as a float is 66.6700000000000017...
     assert calculate_fee(66.67) == Decimal("2.00")
     assert calculate_fee(83.5) == Decimal("2.51")
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [0, -1, "-50.00", "0.00", float("nan"), float("inf"), "abc", "", None, True, [], {}],
+)
+def test_rejects_invalid_amounts(bad):
+    with pytest.raises(ValueError):
+        calculate_fee(bad)
