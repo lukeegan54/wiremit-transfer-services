@@ -15,3 +15,22 @@ from decimal import Decimal
 
 FEE_RATE = Decimal("0.03")
 MIN_FEE = Decimal("2.00")
+
+
+def to_decimal(amount) -> Decimal:
+    """Convert int, str, float or Decimal to a finite, positive Decimal.
+
+    Floats go through ``str()`` first so 66.67 stays 66.67 instead of becoming
+    66.6700000000000017... Raises ValueError for anything else.
+    """
+    if isinstance(amount, bool) or not isinstance(amount, (int, float, str, Decimal)):
+        raise ValueError(f"amount must be a number, got {type(amount).__name__}")
+    try:
+        value = Decimal(str(amount).strip()) if not isinstance(amount, Decimal) else amount
+    except ArithmeticError as exc:  # decimal.InvalidOperation
+        raise ValueError(f"amount is not a valid number: {amount!r}") from exc
+    if not value.is_finite():
+        raise ValueError("amount must be a finite number")
+    if value <= 0:
+        raise ValueError("amount must be greater than zero")
+    return value
