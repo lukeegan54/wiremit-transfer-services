@@ -45,3 +45,18 @@ def get_transfer(transfer_id: TransferId, conn: Conn):
     if row is None:
         raise NotFound(f"Transfer {transfer_id} not found")
     return transfer_to_json(row)
+
+
+@router.patch("/transfers/{transfer_id}/cancel")
+def cancel_transfer(transfer_id: TransferId, conn: Conn):
+    """Cancel a PENDING transfer; 404 if unknown, 409 if it is no longer PENDING."""
+    row = repo.cancel_pending_transfer(conn, transfer_id)
+    if row is not None:
+        return transfer_to_json(row)
+
+    existing = repo.get_transfer(conn, transfer_id)
+    if existing is None:
+        raise NotFound(f"Transfer {transfer_id} not found")
+    raise Conflict(
+        f"Only PENDING transfers can be cancelled; transfer {transfer_id} is {existing['status']}"
+    )
