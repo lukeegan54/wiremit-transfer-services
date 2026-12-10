@@ -18,3 +18,10 @@ from app.fees import calculate_fee
 )
 def test_cases_from_the_brief(amount, expected):
     assert calculate_fee(Decimal(amount)) == Decimal(expected)
+
+
+def test_fee_is_always_returned_with_two_decimal_places():
+    # str() shows the exponent, so "2.00" proves cents precision, not just value.
+    assert str(calculate_fee(Decimal("10"))) == "2.00"
+    assert str(calculate_fee(Decimal("100"))) == "3.00"
+    assert str(calculate_fee(Decimal("1000"))) == "30.00"
