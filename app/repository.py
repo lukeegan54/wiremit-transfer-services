@@ -18,3 +18,22 @@ def recipient_belongs_to_customer(conn: psycopg.Connection, recipient_id: int, c
         (recipient_id, customer_id),
     ).fetchone()
     return row is not None
+
+
+def insert_transfer(
+    conn: psycopg.Connection,
+    customer_id: int,
+    recipient_id: int,
+    amount: Decimal,
+    fee: Decimal,
+    total: Decimal,
+) -> dict:
+    """Insert a PENDING transfer and return the saved row."""
+    return conn.execute(
+        f"""
+        INSERT INTO transfers (customer_id, recipient_id, amount, fee, total, status)
+        VALUES (%s, %s, %s, %s, %s, 'PENDING')
+        RETURNING {COLUMNS}
+        """,
+        (customer_id, recipient_id, amount, fee, total),
+    ).fetchone()
