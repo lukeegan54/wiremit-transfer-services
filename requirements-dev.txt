@@ -1,0 +1,4 @@
+# Everything needed to run the test suite (includes runtime deps).
+-r requirements.txt
+pytest>=8.0,<10.0
+httpx>=0.27,<1.0
