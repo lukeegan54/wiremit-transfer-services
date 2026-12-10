@@ -1,5 +1,7 @@
 # Wiremit Transfers Service
 
+[![CI](https://github.com/lukeegan54/wiremit-transfer-services/actions/workflows/ci.yml/badge.svg)](https://github.com/lukeegan54/wiremit-transfer-services/actions/workflows/ci.yml)
+
 Wiremit Graduate Trainee (Engineering) take-home practical: the first version of a
 transfers service. Customers send USD to saved recipients; Wiremit charges **3% of the
 amount, minimum USD 2.00**, and the customer pays amount + fee. Amounts must be
@@ -21,6 +23,16 @@ features:
 - Cancelling is one atomic `UPDATE ... WHERE status = 'PENDING'`, so there is no
   read-then-write race.
 - Tests run against a real PostgreSQL, not mocks.
+
+## Task 4: Run it anywhere (where to find everything)
+
+| Brief asks for | File |
+| --- | --- |
+| A Dockerfile for the API | [`Dockerfile`](Dockerfile) (plus [`.dockerignore`](.dockerignore)) |
+| One command that starts the API and database, loading schema and sample data | [`docker-compose.yml`](docker-compose.yml), which mounts `schema.sql` and `seed.sql` into the database's init folder |
+| Database settings from environment variables, no real passwords committed | [`.env.example`](.env.example) (placeholders only; `.env` is git-ignored) and [`app/config.py`](app/config.py) |
+| A CI workflow that runs the tests on every push | [`.github/workflows/ci.yml`](.github/workflows/ci.yml): a `test` job (pytest against PostgreSQL) and a `docker` job (builds the image, starts the compose stack, calls the API) |
+| A short README: start, test, next steps | This file: [Quick start](#quick-start-docker), [Run the tests](#run-the-tests), [What I would do next](#what-i-would-do-next) |
 
 ## Quick start (Docker)
 
