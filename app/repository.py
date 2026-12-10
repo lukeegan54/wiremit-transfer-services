@@ -43,3 +43,20 @@ def get_transfer(conn: psycopg.Connection, transfer_id: int) -> dict | None:
     return conn.execute(
         f"SELECT {COLUMNS} FROM transfers WHERE id = %s", (transfer_id,)
     ).fetchone()
+
+
+def cancel_pending_transfer(conn: psycopg.Connection, transfer_id: int) -> dict | None:
+    """Atomically move PENDING -> CANCELLED.
+
+    The status test and the change happen in one UPDATE, so two simultaneous
+    cancels (or a cancel racing a payment) cannot both win. Returns None when
+    the transfer is missing or no longer PENDING; the caller tells those apart.
+    """
+    return conn.execute(
+        f"""
+        UPDATE transfers SET status = 'CANCELLED'
+        WHERE id = %s AND status = 'PENDING'
+        RETURNING {COLUMNS}
+        """,
+        (transfer_id,),
+    ).fetchone()
