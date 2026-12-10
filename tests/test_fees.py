@@ -62,3 +62,11 @@ def test_float_input_does_not_leak_binary_rounding_error():
 def test_rejects_invalid_amounts(bad):
     with pytest.raises(ValueError):
         calculate_fee(bad)
+
+
+def test_calculate_total_adds_fee_to_amount():
+    from app.fees import calculate_total
+
+    assert calculate_total("100.00") == (Decimal("3.00"), Decimal("103.00"))
+    assert calculate_total("10") == (Decimal("2.00"), Decimal("12.00"))
+    assert calculate_total("1000") == (Decimal("30.00"), Decimal("1030.00"))
