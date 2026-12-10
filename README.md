@@ -129,27 +129,3 @@ Every error has one shape:
 The fix uses `Decimal`, `max(rate * amount, 2.00)` and `quantize(0.01, ROUND_HALF_UP)`.
 `tests/test_fees.py` covers the five cases from the brief plus rounding boundaries
 (for example 83.50 gives 2.51) and invalid input.
-
-## Assumptions
-
-- **Unknown customer or recipient on `POST /transfers` returns `400`**, not 404, because
-  the brief lists these under input validation. A recipient that does not exist and one
-  that belongs to someone else give the *same* message so ids cannot be probed.
-- **Query (b)** counts PENDING and PAID transfers only; FAILED and CANCELLED moved no
-  money. "This month" is the current calendar month.
-- The fee is rounded half-up to the cent. 3% of an amount with at most 2 decimals has
-  at most 4, so this is the only place rounding happens.
-- Amounts may have at most 2 decimal places and may be sent as numbers or numeric strings.
-- Transfers have no `updated_at`; the brief lists exactly the columns I used.
-- `GET /customers/{id}/transfers` returns `404` for an unknown customer rather than an
-  empty list, so a typo in the id is not mistaken for "no transfers".
-
-## What I would do next
-
-- **Idempotency keys** on `POST /transfers` so a retried request cannot create a duplicate.
-- **Authentication**: today anyone can act for any `customerId`.
-- **A payment step** that moves PENDING to PAID or FAILED, and a job that expires stale PENDING transfers (query (a) is the start of that).
-- **Pagination** on the list endpoint.
-- **Migrations** (for example Alembic) instead of a single `schema.sql`.
-- **Structured logging, request ids and metrics.**
-- Test the concurrent-cancel race explicitly with threads.
